@@ -1,0 +1,72 @@
+{
+  "longsword": {
+    "name": "Longsword",
+    "du": 5,
+    "type": "Slashing",
+    "crit_pct": 10,
+    "crit_mult": 2.0,
+    "range": 1,
+    "kind": "melee",
+    "size": "medium"
+  },
+  "stone_fists": {
+    "name": "Stone fists",
+    "du": 9,
+    "type": "Bludgeon",
+    "crit_pct": 10,
+    "crit_mult": 4.0,
+    "range": 1,
+    "kind": "melee",
+    "size": "heavy"
+  },
+  "flame_strike": {
+    "name": "Flame strike",
+    "du": 5,
+    "type": "Fire",
+    "crit_pct": 20,
+    "crit_mult": 2.5,
+    "range": 1,
+    "kind": "melee",
+    "size": "medium"
+  },
+  "shortbow": {
+    "name": "Shortbow",
+    "du": 2.5,
+    "type": "Piercing",
+    "crit_pct": 10,
+    "crit_mult": 2.0,
+    "range": 30,
+    "kind": "ranged",
+    "size": "light"
+  },
+  "short_sword": {
+    "name": "Short sword",
+    "du": 3,
+    "type": "Slashing",
+    "crit_pct": 15,
+    "crit_mult": 2.0,
+    "range": 1,
+    "kind": "melee",
+    "size": "light"
+  },
+  "headbutt": {
+    "name": "Headbutt",
+    "du": 4,
+    "type": "Bludgeon",
+    "crit_pct": 15,
+    "crit_mult": 2.0,
+    "range": 1,
+    "kind": "melee",
+    "size": "light"
+  },
+  "sprout_bump": {
+    "name": "Bump",
+    "du": 2,
+    "type": "Bludgeon",
+    "crit_pct": 15,
+    "crit_mult": 2.0,
+    "range": 1,
+    "kind": "melee",
+    "size": "light"
+  }
+}

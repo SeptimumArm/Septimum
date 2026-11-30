@@ -1,0 +1,10 @@
+{
+  "mossling_sprout": {"name": "Mossling Sprout", "tier": 1, "element": "Bloom", "size": "small", "footprint": 1,
+                      "hp": 150, "mind": 10, "body": 15, "agility": 15, "soul": 5, "defense": 5, "evasion": 5, "accuracy": 0,
+                      "move": 6, "sight": 15, "weapons": ["sprout_bump"], "essence": 20,
+                      "physical": {"Slashing": "weak"}},
+  "mossling":        {"name": "Mossling", "tier": 1, "element": "Bloom", "size": "small", "footprint": 1,
+                      "hp": 367, "mind": 15, "body": 25, "agility": 20, "soul": 10, "defense": 10, "evasion": 5, "accuracy": 0,
+                      "move": 6, "sight": 15, "weapons": ["headbutt"], "essence": 50,
+                      "physical": {"Slashing": "weak"}}
+}

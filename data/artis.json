@@ -1,0 +1,7 @@
+{
+  "ember":       {"name": "Ember",        "element": "Fire",  "tier": 1, "du": 10, "target": "unit",   "reach": 7, "uses": 5, "effect": "damage"},
+  "tsuchi":      {"name": "Tsuchi",       "element": "Earth", "tier": 1, "du": 10, "target": "ground", "reach": 7, "uses": 5, "effect": "damage", "_note": "ground targets only: cannot hit flying or gliding units"},
+  "gaias_gift":  {"name": "Gaia's Gift",  "element": "Earth", "tier": 1, "heal_pct": 10, "target": "ally", "reach": 7, "uses": 5, "effect": "heal"},
+  "antaeus":     {"name": "Antaeus",      "element": "Earth", "tier": 1, "du": 5, "target": "ground", "reach": 7, "uses": 5, "effect": "damage_bind", "bind_turns": 1},
+  "zephyr":      {"name": "Zephyr",       "element": "Air",   "tier": 1, "du": 10, "target": "unit",   "reach": 9, "uses": 5, "effect": "damage"}
+}

@@ -1,0 +1,15 @@
+{
+  "_source": "Mechanics.md > Matchups. Weak +50%, resists -30%, immune 0, absorbs heals 25%. Light/Darkness resist others at 15%.",
+  "Fire":    {"weak": ["Water"], "resists": ["Plasma"], "immune": ["Metal"], "absorbs": ["Light"]},
+  "Water":   {"weak": ["Poison"], "resists": ["Fire"], "immune": ["Storm"], "absorbs": ["Blood"]},
+  "Air":     {"weak": ["Earth", "Bloom"], "resists": ["Storm"], "immune": ["Metal"], "absorbs": ["Plasma"]},
+  "Earth":   {"weak": ["Water", "Blood"], "resists": ["Fire"], "immune": ["Air"], "absorbs": ["Bloom"]},
+  "Plasma":  {"weak": ["Storm"], "resists": ["Water"], "immune": ["Bloom"], "absorbs": ["Fire"]},
+  "Metal":   {"weak": ["Fire"], "resists": ["Water", "Light"], "immune": ["Poison"], "absorbs": ["Plasma", "Storm"]},
+  "Blood":   {"weak": ["Poison", "Air"], "resists": ["Metal", "Water"], "immune": ["Earth"], "absorbs": ["Fire"]},
+  "Poison":  {"weak": ["Light"], "resists": ["Earth"], "immune": ["Air"], "absorbs": ["Bloom"]},
+  "Storm":   {"weak": ["Plasma"], "resists": ["Water"], "immune": ["Fire"], "absorbs": ["Air"]},
+  "Bloom":   {"weak": ["Metal", "Fire"], "resists": ["Storm"], "immune": ["Darkness"], "absorbs": ["Water"]},
+  "Light":   {"weak": ["Darkness"], "resists_all_elemental_pct": 15},
+  "Darkness":{"weak": ["Light"], "resists_all_elemental_pct": 15}
+}

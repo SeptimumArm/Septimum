@@ -1,0 +1,45 @@
+{
+  "name": "The Throne Room (look test)",
+  "_note": "Layout follows the proposal in Throne_Room_Brief.md section 3 (not approved yet). Heights use the battle map rule: top of a block = (h + 1) * 0.5.",
+  "size": 21,
+  "center": [10.5, 10.5],
+  "dais_radius": 5.6,
+  "throne_step": { "x": 10, "z_from": 8, "z_to": 12, "height": 2, "stairs_height": 1 },
+  "his_throne_z": 8,
+  "second_throne_z": 12,
+  "inner_ring": { "r_min": 6.7, "r_max": 7.7, "heights": [1, 2] },
+  "outer_ring": { "r_min": 8.6, "r_max": 9.6, "heights": [3, 4] },
+  "arc_fill": 0.62,
+  "sigil_radius": 11.2,
+  "sigil_height": 2,
+  "elements": [
+    { "id": "darkness", "color": "#7b2fa0" },
+    { "id": "metal",    "color": "#e07a1f" },
+    { "id": "fire",     "color": "#e0322a" },
+    { "id": "plasma",   "color": "#f2c230" },
+    { "id": "air",      "color": "#2ecc71" },
+    { "id": "storm",    "color": "#33d6e6" },
+    { "id": "light",    "color": "#eef2fa" },
+    { "id": "water",    "color": "#2a5be0" },
+    { "id": "bloom",    "color": "#f06fb0" },
+    { "id": "earth",    "color": "#a0703c" },
+    { "id": "poison",   "color": "#a6e22e" },
+    { "id": "blood",    "color": "#8a3bd1" }
+  ],
+  "moods": {
+    "dream": {
+      "ambient": "#2a3462", "ambient_energy": 0.7,
+      "moon": "#b9c4ff", "moon_energy": 0.55,
+      "sigil_light_energy": 2.0, "sigil_light_range": 5.5,
+      "vein_glow": 0.0, "fog_density": 0.03, "fog_color": "#4a4f8a",
+      "glow_intensity": 1.0, "contrast": 1.0, "saturation": 1.0, "star_level": 1.0
+    },
+    "final_fight": {
+      "ambient": "#1c2244", "ambient_energy": 0.4,
+      "moon": "#c8d0ff", "moon_energy": 0.7,
+      "sigil_light_energy": 2.2, "sigil_light_range": 5.5,
+      "vein_glow": 2.2, "fog_density": 0.022, "fog_color": "#3a3f78",
+      "glow_intensity": 1.1, "contrast": 1.12, "saturation": 1.08, "star_level": 1.0
+    }
+  }
+}

@@ -1,0 +1,25 @@
+; Engine configuration file.
+; Septimum: The Primordial Element - Vetus slice
+
+config_version=5
+
+[application]
+
+config/name="Septimum: The Primordial Element"
+config/description="Vetus slice, milestone 1: combat core"
+run/main_scene="res://scenes/battle.tscn"
+config/features=PackedStringArray("4.3")
+
+[autoload]
+
+Data="*res://scripts/autoload/data.gd"
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+
+[rendering]
+
+textures/canvas_textures/default_texture_filter=0

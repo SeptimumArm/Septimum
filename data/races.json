@@ -1,0 +1,136 @@
+{
+  "_note": "Slice presets. HP and movement multipliers from Races.md. HP = Body x hp_mult, +10% per size step above Standard. Movement = base + (Agility/20) x move_mult, armor penalty after.",
+  "human": {
+    "name": "Human",
+    "points": 100,
+    "mind": 20,
+    "body": 35,
+    "agility": 25,
+    "soul": 20,
+    "hp_mult": 8,
+    "move_base": 7,
+    "move_mult": 1.5,
+    "sight": 40,
+    "size": "standard",
+    "footprint": 1,
+    "element": "",
+    "weapons": [
+      "longsword"
+    ],
+    "artis": [],
+    "armor": {
+      "medium": 1,
+      "heavy": 0
+    },
+    "defense": 20,
+    "evasion": 5,
+    "accuracy": 5,
+    "physical": {},
+    "absorb_own_full": false,
+    "potions": 4
+  },
+  "omoj": {
+    "name": "Omoj",
+    "points": 150,
+    "mind": 30,
+    "body": 70,
+    "agility": 20,
+    "soul": 30,
+    "hp_mult": 10,
+    "move_base": 4,
+    "move_mult": 0.5,
+    "sight": 25,
+    "size": "large",
+    "footprint": 2,
+    "element": "Earth",
+    "weapons": [
+      "stone_fists"
+    ],
+    "artis": [
+      "tsuchi",
+      "gaias_gift",
+      "antaeus"
+    ],
+    "armor": {
+      "medium": 0,
+      "heavy": 0
+    },
+    "defense": 60,
+    "evasion": 0,
+    "accuracy": 0,
+    "physical": {
+      "Slashing": "immune",
+      "Piercing": "immune",
+      "Bludgeon": "weak"
+    },
+    "absorb_own_full": false,
+    "potions": 2
+  },
+  "agni": {
+    "name": "Agni",
+    "points": 80,
+    "mind": 10,
+    "body": 20,
+    "agility": 10,
+    "soul": 40,
+    "hp_mult": 15,
+    "move_base": 7,
+    "move_mult": 1.5,
+    "sight": 50,
+    "size": "standard",
+    "footprint": 1,
+    "element": "Fire",
+    "weapons": [
+      "flame_strike"
+    ],
+    "artis": [
+      "ember"
+    ],
+    "armor": {
+      "medium": 0,
+      "heavy": 0
+    },
+    "defense": 10,
+    "evasion": 5,
+    "accuracy": 5,
+    "physical": {
+      "Slashing": "resists",
+      "Piercing": "resists",
+      "Bludgeon": "resists"
+    },
+    "absorb_own_full": true,
+    "potions": 0
+  },
+  "ventus": {
+    "name": "Ventus",
+    "points": 120,
+    "mind": 25,
+    "body": 30,
+    "agility": 45,
+    "soul": 20,
+    "hp_mult": 7,
+    "move_base": 9,
+    "move_mult": 2.25,
+    "sight": 100,
+    "size": "standard",
+    "footprint": 1,
+    "element": "Air",
+    "weapons": [
+      "shortbow",
+      "short_sword"
+    ],
+    "artis": [
+      "zephyr"
+    ],
+    "armor": {
+      "medium": 0,
+      "heavy": 0
+    },
+    "defense": 10,
+    "evasion": 15,
+    "accuracy": 10,
+    "physical": {},
+    "absorb_own_full": false,
+    "potions": 5
+  }
+}
