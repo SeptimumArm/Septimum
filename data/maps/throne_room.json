@@ -7,6 +7,7 @@
   "throne_step": { "x": 10, "z_from": 8, "z_to": 12, "height": 2, "stairs_height": 1 },
   "his_throne_z": 8,
   "second_throne_z": 12,
+  "human": { "x": 10.5, "z": 14.6, "facing": [0, -1], "feet_row": 85, "self_light": 0.12 },
   "inner_ring": { "r_min": 6.7, "r_max": 7.7, "heights": [1, 2] },
   "outer_ring": { "r_min": 8.6, "r_max": 9.6, "heights": [3, 4] },
   "arc_fill": 0.72,
@@ -30,14 +31,14 @@
     "dream": {
       "ambient": "#2a3462", "ambient_energy": 0.7,
       "moon": "#b9c4ff", "moon_energy": 0.55,
-      "sigil_light_energy": 2.0, "sigil_light_range": 5.5,
+      "rune_glow": 7.0, "rune_light_energy": 2.5, "sigil_light_energy": 2.4, "sigil_light_range": 5.5,
       "vein_glow": 0.0, "fog_density": 0.03, "fog_color": "#4a4f8a",
       "glow_intensity": 1.0, "contrast": 1.0, "saturation": 1.0, "star_level": 1.0
     },
     "final_fight": {
       "ambient": "#1c2244", "ambient_energy": 0.4,
       "moon": "#c8d0ff", "moon_energy": 0.7,
-      "sigil_light_energy": 2.2, "sigil_light_range": 5.5,
+      "rune_glow": 9.0, "rune_light_energy": 3.0, "sigil_light_energy": 2.8, "sigil_light_range": 5.5,
       "vein_glow": 2.2, "fog_density": 0.022, "fog_color": "#3a3f78",
       "glow_intensity": 1.1, "contrast": 1.12, "saturation": 1.08, "star_level": 1.0
     }

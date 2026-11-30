@@ -12,6 +12,7 @@ const GLOW_SHADER := preload("res://shaders/throne_glow.gdshader")
 const LAYER := 0.5
 const SPRITE_PX := 1.0 / 32.0
 const THRONE_PX := 1.0 / 34.0
+const HUMAN_PX := 1.0 / 40.0   # ~70 px figure -> about 1.75 blocks tall
 const SEVER_ORDER_STEP := 5   # demo order: Fire first, then every 5th element round the circle
 
 var cfg: Dictionary = {}
@@ -29,6 +30,7 @@ var arcs: Dictionary = {}      # element index -> Array of Node3D
 var sigils: Array = []         # [{quad, light, lit, dark, color}]
 var thrones: Array = []        # [{quad, front, back, facing}]
 var glow_light: OmniLight3D
+var human: Dictionary = {}     # {quad, tex: {north, east, south, west}, facing}
 var severed := 0
 var mood := "dream"
 
@@ -41,6 +43,7 @@ func _ready() -> void:
 	_build_grid()
 	_build_sigils()
 	_build_thrones()
+	_build_human()
 	_build_motes()
 	rig = CameraRig.new()
 	rig.distance = 26.0
@@ -79,6 +82,16 @@ func _glyph_mask(img: Image, base := 0.0) -> Texture2D:
 				m.set_pixel(x, y, Color(c.r, c.g, c.b, 1))
 			else:
 				m.set_pixel(x, y, Color(c.r, c.g, c.b, 1) * base)
+	return ImageTexture.create_from_image(m)
+
+## Emission texture that is just the sprite, dimmed: keeps it readable without making anything glow.
+func _self_light(img: Image, base: float) -> Texture2D:
+	var m := img.duplicate() as Image
+	m.convert(Image.FORMAT_RGBA8)
+	for y in m.get_height():
+		for x in m.get_width():
+			var c := m.get_pixel(x, y)
+			m.set_pixel(x, y, Color(c.r * base, c.g * base, c.b * base, 1.0) if c.a > 0.5 else Color(0, 0, 0, 1))
 	return ImageTexture.create_from_image(m)
 
 # ---------- environment ----------
@@ -150,6 +163,8 @@ func apply_mood(name: String) -> void:
 		if not s.severed:
 			s.light.light_energy = m.sigil_light_energy
 			s.light.omni_range = m.sigil_light_range
+			s.quad.material_override.emission_energy_multiplier = m.rune_glow
+			s.rune_light.light_energy = m.rune_light_energy
 	for mat in ring_mats:
 		mat.set_shader_parameter("vein_glow", m.vein_glow)
 	sky_mat.set_shader_parameter("star_level", m.star_level * (1.0 - 0.07 * severed))
@@ -323,7 +338,7 @@ func _build_sigils() -> void:
 		add_child(_stone(_circle(pos, 0.8, 7, a - PI / 2.0), ped_top, 0.3, 1.3, step_mat, 40 + k))
 		var lit_img := _img("res://art/props/sigil_stone_%s_lit.png" % e.id)
 		var lit := ImageTexture.create_from_image(lit_img)
-		var quad := _sprite_quad(lit, SPRITE_PX, _tex("res://art/props/sigil_stone_%s_lit_emit.png" % e.id), 2.2)
+		var quad := _sprite_quad(lit, SPRITE_PX, _tex("res://art/props/sigil_stone_%s_lit_emit.png" % e.id), 1.0)
 		quad.position = Vector3(pos.x, ped_top + lit_img.get_height() * SPRITE_PX * 0.5 - 0.16, pos.y)
 		add_child(quad)
 		var light := OmniLight3D.new()
@@ -334,7 +349,14 @@ func _build_sigils() -> void:
 		var inward := (center - pos).normalized() * 1.3
 		light.position = Vector3(pos.x + inward.x, ped_top + 1.2, pos.y + inward.y)
 		add_child(light)
-		sigils.append({"quad": quad, "light": light, "lit": lit, "dark": _tex("res://art/props/sigil_stone_%s_dark.png" % e.id),
+		var rune_light := OmniLight3D.new()
+		rune_light.light_color = Color(e.color)
+		rune_light.omni_range = 1.4
+		rune_light.light_volumetric_fog_energy = 4.0
+		var out := (Vector2(sin(a), -cos(a))).normalized() * -0.35
+		rune_light.position = Vector3(pos.x + out.x, quad.position.y + 0.28, pos.y + out.y)
+		add_child(rune_light)
+		sigils.append({"quad": quad, "light": light, "rune_light": rune_light, "lit": lit, "dark": _tex("res://art/props/sigil_stone_%s_dark.png" % e.id),
 				"color": Color(e.color), "severed": false})
 
 func _build_thrones() -> void:
@@ -377,6 +399,37 @@ func _build_thrones() -> void:
 	glow_light.light_volumetric_fog_energy = 2.0
 	glow_light.position = Vector3(float(ts.x) + 0.5, y + 1.2, spots[1].z - 0.6)
 	add_child(glow_light)
+
+## The Human (style anchor B) standing on the dais below the second throne, looking at his throne.
+func _build_human() -> void:
+	var h: Dictionary = cfg.human
+	var tex := {}
+	for d in ["north", "east", "south", "west"]:
+		tex[d] = _tex("res://art/characters/human_idle_%s.png" % d)
+	var south: Texture2D = tex.south
+	var q := _sprite_quad(south, HUMAN_PX, _self_light(south.get_image(), float(h.self_light)), 1.0)
+	var feet_row := float(h.feet_row)
+	q.position = Vector3(float(h.x), _top(0) + south.get_height() * HUMAN_PX * 0.5 - (south.get_height() - feet_row) * HUMAN_PX, float(h.z))
+	add_child(q)
+	var emit := {}
+	for d in tex:
+		emit[d] = _self_light((tex[d] as Texture2D).get_image(), float(h.self_light))
+	human = {"quad": q, "tex": tex, "emit": emit, "facing": Vector3(h.facing[0], 0, h.facing[1]).normalized()}
+
+## Which of the 4 drawn facings to show, from where the camera stands.
+func _human_facing(cam: Camera3D) -> String:
+	var to_cam: Vector3 = cam.global_position - human.quad.global_position
+	to_cam.y = 0.0
+	to_cam = to_cam.normalized()
+	var right := cam.global_transform.basis.x
+	right.y = 0.0
+	right = right.normalized()
+	var f: Vector3 = human.facing
+	var toward := f.dot(to_cam)
+	var side := f.dot(right)
+	if absf(toward) >= absf(side) * 0.9:   # on a diagonal, prefer front or back
+		return "south" if toward > 0.0 else "north"
+	return "east" if side > 0.0 else "west"
 
 func _build_motes() -> void:
 	var p := CPUParticles3D.new()
@@ -422,6 +475,12 @@ func _process(_delta: float) -> void:
 		if m.albedo_texture != tex:
 			m.albedo_texture = tex
 			m.emission_texture = t.front_emit if tex == t.front else t.back_emit
+	if not human.is_empty():
+		var d := _human_facing(cam)
+		var hm: StandardMaterial3D = human.quad.material_override
+		if hm.albedo_texture != human.tex[d]:
+			hm.albedo_texture = human.tex[d]
+			hm.emission_texture = human.emit[d]
 	# keep the focus band on the dais at any zoom
 	cam_attr.dof_blur_far_distance = rig.distance + 8.0
 	cam_attr.dof_blur_near_distance = maxf(2.0, rig.distance - 12.0)
@@ -445,6 +504,7 @@ func sever_next(animate: bool) -> void:
 	var m: StandardMaterial3D = s.quad.material_override
 	m.albedo_texture = s.dark
 	m.emission_enabled = false
+	s.rune_light.light_energy = 0.0
 	var stars: float = cfg.moods[mood].star_level * (1.0 - 0.07 * severed)
 	env.ambient_light_energy = cfg.moods[mood].ambient_energy * (1.0 - 0.04 * severed)
 	if not animate:
@@ -517,4 +577,17 @@ func _take_shots(dir: String) -> void:
 	rig._apply(false)
 	await _wait(40)
 	await _shot(dir, "08_sigil_stones_closeup")
+	# the Human in the room's light, from the front and from behind
+	var hp: Vector3 = human.quad.position
+	rig.position = Vector3(hp.x, 1.2, hp.z)
+	rig.distance = 6.0
+	rig.yaw_index = 2
+	rig._apply(false)
+	await _wait(40)
+	await _shot(dir, "09_human_front")
+	rig.yaw_index = 0
+	rig.distance = 9.0
+	rig._apply(false)
+	await _wait(40)
+	await _shot(dir, "10_human_behind_looking_at_thrones")
 	get_tree().quit()

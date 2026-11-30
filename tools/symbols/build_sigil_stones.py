@@ -17,14 +17,14 @@ for e in ids:
             for yy in range(im.height):          # a little self-light on the stone so it reads from any side
                 for xx in range(im.width):
                     r0, g0, b0, a0 = sp[xx, yy]
-                    if a0: em.putpixel((xx, yy), (int(r0 * 0.2), int(g0 * 0.2), int(b0 * 0.22), 255))
+                    if a0: em.putpixel((xx, yy), (int(r0 * 0.05), int(g0 * 0.05), int(b0 * 0.06), 255))
             for y in range(N):
                 for x in range(N):
                     r, g, bb, a = bp[x, y]
                     if not a: continue
                     lum = (r + g + bb) / 765
                     inside = math.hypot(x + 0.5 - cx, y + 0.5 - cy) < rin - 0.6
-                    k = (1.0 if lum > 0.3 else 0.0) if inside else 0.3
+                    k = (1.0 if lum > 0.3 else 0.0) if inside else 0.18
                     em.putpixel((X0 + x, Y0 + y), (int(r * k), int(g * k), int(bb * k), 255))
             em.save(f'{O}sigil_stone_{e}_lit_emit.png')
 print('ok')

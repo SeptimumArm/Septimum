@@ -1,4 +1,8 @@
 file,type,name,animation,facing,frames,frame_width,frame_height,fps
+art/characters/human_idle_east.png,character,human_idle_east,idle,east,1,92,92,
+art/characters/human_idle_north.png,character,human_idle_north,idle,north,1,92,92,
+art/characters/human_idle_south.png,character,human_idle_south,idle,south,1,92,92,
+art/characters/human_idle_west.png,character,human_idle_west,idle,west,1,92,92,
 art/props/sigil_stone_air_dark.png,prop,sigil_stone_air_dark,idle,,1,56,88,
 art/props/sigil_stone_air_lit.png,prop,sigil_stone_air_lit,idle,,1,56,88,
 art/props/sigil_stone_air_lit_emit.png,prop,sigil_stone_air_lit_emit,idle,,1,56,88,
