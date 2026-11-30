@@ -1,0 +1,74 @@
+{
+ "fire": {
+  "c": "#f53f2d",
+  "mid": "#ff9064",
+  "hi": "#ffe1bd",
+  "glow": "#f53f2d"
+ },
+ "water": {
+  "c": "#2d6fcd",
+  "mid": "#6ab1f3",
+  "hi": "#cbedff",
+  "glow": "#2d6fcd"
+ },
+ "air": {
+  "c": "#00b773",
+  "mid": "#6ce6ab",
+  "hi": "#c6fedf",
+  "glow": "#00b773"
+ },
+ "earth": {
+  "c": "#996439",
+  "mid": "#cda273",
+  "hi": "#f5e1c8",
+  "glow": "#996439"
+ },
+ "plasma": {
+  "c": "#e8b616",
+  "mid": "#f9d460",
+  "hi": "#fff6c8",
+  "glow": "#e8b616"
+ },
+ "metal": {
+  "c": "#ec7c0e",
+  "mid": "#ffb066",
+  "hi": "#ffe8c4",
+  "glow": "#ec7c0e"
+ },
+ "blood": {
+  "c": "#8437b2",
+  "mid": "#b679e1",
+  "hi": "#ecd2ff",
+  "glow": "#8437b2"
+ },
+ "poison": {
+  "c": "#9ad335",
+  "mid": "#b9eb72",
+  "hi": "#e2fdc3",
+  "glow": "#9ad335"
+ },
+ "storm": {
+  "c": "#0ec7de",
+  "mid": "#7be3f5",
+  "hi": "#d4faff",
+  "glow": "#0ec7de"
+ },
+ "bloom": {
+  "c": "#ed83b4",
+  "mid": "#ffb3d5",
+  "hi": "#ffe4f1",
+  "glow": "#ed83b4"
+ },
+ "light": {
+  "c": "#cbd2d9",
+  "mid": "#e3e8ee",
+  "hi": "#f9fcff",
+  "glow": "#c7e2f6"
+ },
+ "darkness": {
+  "c": "#1b1a1f",
+  "mid": "#3d3052",
+  "hi": "#d0aafc",
+  "glow": "#8843db"
+ }
+}

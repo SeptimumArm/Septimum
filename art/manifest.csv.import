@@ -1,0 +1,17 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://cbety16kpxk55"
+
+[deps]
+
+files=["res://art/manifest.type.translation", "res://art/manifest.name.translation", "res://art/manifest.animation.translation", "res://art/manifest.facing.translation", "res://art/manifest.frames.translation", "res://art/manifest.frame.translation", "res://art/manifest.frame.translation", "res://art/manifest.fps.translation"]
+
+source_file="res://art/manifest.csv"
+dest_files=["res://art/manifest.type.translation", "res://art/manifest.name.translation", "res://art/manifest.animation.translation", "res://art/manifest.facing.translation", "res://art/manifest.frames.translation", "res://art/manifest.frame.translation", "res://art/manifest.frame.translation", "res://art/manifest.fps.translation"]
+
+[params]
+
+compress=true
+delimiter=0

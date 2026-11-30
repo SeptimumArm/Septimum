@@ -6,7 +6,7 @@ extends Node3D
 ## Run with `-- --shots=<folder>` to save a set of screenshots and quit.
 
 const CameraRig := preload("res://scripts/battle/camera_rig.gd")
-const BLOCK_SHADER := preload("res://shaders/throne_block.gdshader")
+const STONE_SHADER := preload("res://shaders/throne_stone.gdshader")
 const SKY_SHADER := preload("res://shaders/throne_starfield.gdshader")
 const GLOW_SHADER := preload("res://shaders/throne_glow.gdshader")
 const LAYER := 0.5
@@ -155,87 +155,139 @@ func apply_mood(name: String) -> void:
 	sky_mat.set_shader_parameter("star_level", m.star_level * (1.0 - 0.07 * severed))
 
 # ---------- terrain ----------
+# Every piece is one carved, faceted stone (no per-block cubes): a flat top, a short lit wall and a
+# rough rock underside that tapers into the void. The battle grid will be an overlay on top.
 
-func _block_mat(top: String, side: String) -> ShaderMaterial:
+func _stone_mat(vein: Color, vein_amount: float) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
-	m.shader = BLOCK_SHADER
-	m.set_shader_parameter("top_tex", _tex(top))
-	m.set_shader_parameter("side_tex", _tex(side))
+	m.shader = STONE_SHADER
+	m.set_shader_parameter("vein_color", vein)
+	m.set_shader_parameter("vein_amount", vein_amount)
 	return m
 
 func _build_materials() -> void:
-	dais_mat = _block_mat("res://art/terrain/throne_dais_top.png", "res://art/terrain/throne_dais_side.png")
-	dais_mat.set_shader_parameter("rings", 0.12)
+	dais_mat = _stone_mat(Color.WHITE, 0.0)
+	dais_mat.set_shader_parameter("rings", 0.16)
 	dais_mat.set_shader_parameter("ring_center", center)
-	step_mat = _block_mat("res://art/terrain/throne_step_top.png", "res://art/terrain/throne_step_side.png")
+	dais_mat.set_shader_parameter("ring_radius", float(cfg.dais_radius))
+	step_mat = _stone_mat(Color.WHITE, 0.0)
 	for e in cfg.elements:
-		ring_mats.append(_block_mat("res://art/terrain/stepping_stone_%s_top.png" % e.id,
-				"res://art/terrain/stepping_stone_%s_side.png" % e.id))
+		ring_mats.append(_stone_mat(Color(e.color), 1.0))
 
-func _block(x: float, z: float, y0: float, y1: float, mat: Material) -> MeshInstance3D:
+func _hash(i: int) -> float:
+	return fposmod(sin(float(i) * 12.9898) * 43758.5453, 1.0)
+
+func _tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, inside: Vector3) -> void:
+	var n := (b - a).cross(c - a).normalized()
+	if n.dot((a + b + c) / 3.0 - inside) < 0.0:
+		n = -n
+	for v in [a, b, c]:
+		st.set_normal(n)
+		st.add_vertex(v)
+
+## One stone: `rim` is its outline (a closed loop, seen from above), at height `top`.
+## `wall` is the straight lit edge, `depth` how far the rough underside hangs below it.
+func _stone(rim: PackedVector2Array, top: float, wall: float, depth: float, mat: Material, seed_v: int) -> MeshInstance3D:
+	var n := rim.size()
+	var c2 := Vector2.ZERO
+	for p in rim:
+		c2 += p
+	c2 /= n
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var inside := Vector3(c2.x, top - wall - depth * 0.35, c2.y)
+	var ctop := Vector3(c2.x, top, c2.y)
+	var bot := top - wall
+	# rings of the underside: shrink toward the centre while dropping, with a jitter so it reads as broken rock
+	var rings: Array = []
+	var top_ring := PackedVector3Array()
+	var wall_ring := PackedVector3Array()
+	for p in rim:
+		top_ring.append(Vector3(p.x, top, p.y))
+		wall_ring.append(Vector3(p.x, bot, p.y))
+	rings.append(wall_ring)
+	var steps := [[0.18, 0.22], [0.45, 0.5], [0.72, 0.78]]
+	for s in steps.size():
+		var ring := PackedVector3Array()
+		for i in n:
+			var h := _hash(seed_v * 131 + s * 17 + i * 7)
+			var f: float = steps[s][0] + (h - 0.5) * 0.16
+			var p := rim[i].lerp(c2, clampf(f, 0.05, 0.92))
+			ring.append(Vector3(p.x, bot - depth * (steps[s][1] + (h - 0.5) * 0.14), p.y))
+		rings.append(ring)
+	var tip := Vector3(c2.x + (_hash(seed_v) - 0.5) * 0.3, bot - depth, c2.y + (_hash(seed_v + 9) - 0.5) * 0.3)
+	for i in n:
+		var j := (i + 1) % n
+		_tri(st, ctop, top_ring[i], top_ring[j], inside - Vector3(0, 5, 0))   # top faces point up
+		_tri(st, top_ring[i], wall_ring[i], wall_ring[j], inside)
+		_tri(st, top_ring[i], wall_ring[j], top_ring[j], inside)
+		for r in rings.size() - 1:
+			var a: PackedVector3Array = rings[r]
+			var b: PackedVector3Array = rings[r + 1]
+			_tri(st, a[i], b[i], b[j], inside)
+			_tri(st, a[i], b[j], a[j], inside)
+		var last: PackedVector3Array = rings[rings.size() - 1]
+		_tri(st, last[i], tip, last[j], inside)
 	var mi := MeshInstance3D.new()
-	mi.mesh = box_mesh
-	mi.scale = Vector3(1, y1 - y0, 1)
-	mi.position = Vector3(x, (y0 + y1) * 0.5, z)
+	mi.mesh = st.commit()
 	mi.material_override = mat
+	mi.set_instance_shader_parameter("top_y", top)
+	mi.set_instance_shader_parameter("seed", float(seed_v % 97))
 	return mi
 
-func _underside(x: float, z: float, y_top: float, radius: float, depth: float, mat: Material, seed_v: int) -> MeshInstance3D:
-	var cm := CylinderMesh.new()
-	cm.top_radius = radius
-	cm.bottom_radius = radius * 0.12
-	cm.height = depth
-	cm.radial_segments = 6
-	cm.rings = 1
-	cm.cap_top = false
-	var mi := MeshInstance3D.new()
-	mi.mesh = cm
-	mi.material_override = mat
-	mi.position = Vector3(x, y_top - depth * 0.5, z)
-	mi.rotation.y = float(seed_v % 7) * 0.9
-	return mi
+func _circle(c: Vector2, r: float, n: int, phase := 0.0) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for i in n:
+		var a := phase + i * TAU / n
+		out.append(c + Vector2(cos(a), sin(a)) * r)
+	return out
+
+## Outline of a ring arc, angles clockwise from north.
+func _arc(r0: float, r1: float, a0: float, a1: float, segs: int) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for i in segs + 1:
+		var a := lerpf(a0, a1, float(i) / segs)
+		out.append(center + Vector2(sin(a), -cos(a)) * r1)
+	for i in segs + 1:
+		var a := lerpf(a1, a0, float(i) / segs)
+		out.append(center + Vector2(sin(a), -cos(a)) * r0)
+	return out
 
 func _top(h: int) -> float:
 	return (h + 1) * LAYER
 
+func _box(x0: float, z0: float, x1: float, z1: float, y0: float, y1: float, mat: Material) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = box_mesh
+	mi.scale = Vector3(x1 - x0, y1 - y0, z1 - z0)
+	mi.position = Vector3((x0 + x1) * 0.5, (y0 + y1) * 0.5, (z0 + z1) * 0.5)
+	mi.material_override = mat
+	mi.set_instance_shader_parameter("top_y", y1)
+	return mi
+
 func _build_grid() -> void:
-	var n: int = int(cfg.size)
 	var ts: Dictionary = cfg.throne_step
 	var inner: Dictionary = cfg.inner_ring
 	var outer: Dictionary = cfg.outer_ring
-	var arc_half := (TAU / 24.0) * float(cfg.arc_fill)
+	var half := (TAU / 24.0) * float(cfg.arc_fill)
+	# the dais: one round slab floating on a hanging rock
+	add_child(_stone(_circle(center, float(cfg.dais_radius), 56), _top(0), 0.35, 4.6, dais_mat, 3))
+	# the throne step, with a shallow stair at each end
+	var x := float(ts.x)
+	add_child(_box(x + 0.05, float(ts.z_from), x + 0.95, float(ts.z_to) + 1.0, _top(0), _top(int(ts.height)), step_mat))
+	add_child(_box(x + 0.15, float(ts.z_from) - 1.0, x + 0.85, float(ts.z_from), _top(0), _top(int(ts.stairs_height)), step_mat))
+	add_child(_box(x + 0.15, float(ts.z_to) + 1.0, x + 0.85, float(ts.z_to) + 2.0, _top(0), _top(int(ts.stairs_height)), step_mat))
+	# two rings of floating stones, 12 arcs each, one per element
 	for k in 12:
 		arcs[k] = []
-	for z in n:
-		for x in n:
-			var p := Vector2(x + 0.5, z + 0.5)
-			var d := p - center
-			var r := d.length()
-			var ang := fposmod(atan2(d.x, -d.y), TAU)   # clockwise from north (-z)
-			var k := int(round(ang / (TAU / 12.0))) % 12
-			var in_arc := absf(wrapf(ang - k * TAU / 12.0, -PI, PI)) < arc_half
-			if r <= float(cfg.dais_radius):
-				add_child(_block(p.x, p.y, -0.5, _top(0), dais_mat))
-				if x == int(ts.x) and z >= int(ts.z_from) and z <= int(ts.z_to):
-					add_child(_block(p.x, p.y, _top(0), _top(int(ts.height)), step_mat))
-				elif x == int(ts.x) and (z == int(ts.z_from) - 1 or z == int(ts.z_to) + 1):
-					add_child(_block(p.x, p.y, _top(0), _top(int(ts.stairs_height)), step_mat))
-			elif in_arc and r >= float(inner.r_min) and r <= float(inner.r_max):
-				_stepping_stone(p, int(inner.heights[k % 2]), k, x * 31 + z)
-			elif in_arc and r >= float(outer.r_min) and r <= float(outer.r_max):
-				_stepping_stone(p, int(outer.heights[(k + 1) % 2]), k, x * 17 + z * 5)
-	# the rock the dais floats on
-	var under := _underside(center.x, center.y, -0.5, float(cfg.dais_radius) - 0.2, 4.5, dais_mat, 0)
-	(under.mesh as CylinderMesh).radial_segments = 20
-	add_child(under)
-
-func _stepping_stone(p: Vector2, h: int, k: int, seed_v: int) -> void:
-	var holder := Node3D.new()
-	add_child(holder)
-	var mat: Material = ring_mats[k]
-	holder.add_child(_block(p.x, p.y, _top(h) - LAYER, _top(h), mat))
-	holder.add_child(_underside(p.x, p.y, _top(h) - LAYER, 0.62, 0.7 + float(seed_v % 5) * 0.12, mat, seed_v))
-	arcs[k].append(holder)
+		var a := k * TAU / 12.0
+		var specs := [[inner, int(inner.heights[k % 2])], [outer, int(outer.heights[(k + 1) % 2])]]
+		for i in specs.size():
+			var ring: Dictionary = specs[i][0]
+			var rim := _arc(float(ring.r_min), float(ring.r_max), a - half, a + half, 6)
+			var s := _stone(rim, _top(specs[i][1]), 0.3, 0.9 + _hash(k * 5 + i) * 0.6, ring_mats[k], k * 2 + i + 10)
+			add_child(s)
+			arcs[k].append(s)
 
 # ---------- set pieces ----------
 
@@ -267,12 +319,12 @@ func _build_sigils() -> void:
 		var e: Dictionary = cfg.elements[k]
 		var a := k * TAU / 12.0
 		var pos := center + Vector2(sin(a), -cos(a)) * radius
-		add_child(_block(pos.x, pos.y, ped_top - 0.4, ped_top, dais_mat))
-		add_child(_underside(pos.x, pos.y, ped_top - 0.4, 0.62, 1.2, dais_mat, k))
+		# a heptagonal pedestal (seven sides, like the symbols)
+		add_child(_stone(_circle(pos, 0.8, 7, a - PI / 2.0), ped_top, 0.3, 1.3, step_mat, 40 + k))
 		var lit_img := _img("res://art/props/sigil_stone_%s_lit.png" % e.id)
 		var lit := ImageTexture.create_from_image(lit_img)
-		var quad := _sprite_quad(lit, SPRITE_PX, _glyph_mask(lit_img, 0.12))
-		quad.position = Vector3(pos.x, ped_top + lit_img.get_height() * SPRITE_PX * 0.5 - 0.06, pos.y)
+		var quad := _sprite_quad(lit, SPRITE_PX, _tex("res://art/props/sigil_stone_%s_lit_emit.png" % e.id), 2.2)
+		quad.position = Vector3(pos.x, ped_top + lit_img.get_height() * SPRITE_PX * 0.5 - 0.16, pos.y)
 		add_child(quad)
 		var light := OmniLight3D.new()
 		light.light_color = Color(e.color)
@@ -456,4 +508,13 @@ func _take_shots(dir: String) -> void:
 	print("severed ", severed)
 	await _wait(40)
 	await _shot(dir, "07_final_fight_4_severed")
+	# a close look at a few Sigil Stones, between Earth and Darkness
+	apply_mood("dream")
+	var aim := center + Vector2(sin(-0.75), -cos(-0.75)) * float(cfg.sigil_radius) * 0.85
+	rig.position = Vector3(aim.x, 1.8, aim.y)
+	rig.distance = 8.0
+	rig.yaw_index = 3
+	rig._apply(false)
+	await _wait(40)
+	await _shot(dir, "08_sigil_stones_closeup")
 	get_tree().quit()

@@ -1,4 +1,4 @@
-# Throne Room look test (v1, 30 Nov 2026)
+# Throne Room look test (v2, 30 Nov 2026)
 
 A small scene to judge the HD-2D look of the Throne Room: shading, lighting and the set pieces. It is not playable.
 
@@ -13,6 +13,8 @@ A small scene to judge the HD-2D look of the Throne Room: shading, lighting and 
 
 **Where the numbers are:** `data/maps/throne_room.json` (layout from the brief's proposed grid, element colors, both moods' light, fog and glow values).
 
-**What is real art and what isn't:** PixelLab made the throne front, the Fire Sigil Stone, the Fire stepping-stone tiles, the dais top tile and the shapeless glow. The other element colors, the dark stones, the dais side, the step tiles and the throne back are recolors or derived placeholders. The starfield is the shader `shaders/throne_starfield.gdshader`. The Primordial is shown as a dark, star-flecked mirror of the glow (a guess; the brief has him take the player's shape).
+**v2 changes:** no more per-block cubes. The dais is one round slab with worn carved rings and a band of script, the stepping stones are 24 curved arcs (two per element), and every piece hangs on a rough rock that fades into the void. The stone is drawn by `shaders/throne_stone.gdshader` in world space, snapped to 32 px per block, so nothing repeats tile by tile. The battle grid will be an overlay.
+
+**What is real art and what isn't:** PixelLab made the throne front, the standing stone and the shapeless glow. The 12 symbols on the Sigil Stones are the Inked Heptagon badges from the Elemental Symbols sheet in Claude Design (glowing when lit, carved when severed), and the element colors come from that sheet too. The throne back is a placeholder. The starfield is the shader `shaders/throne_starfield.gdshader`. The Primordial is shown as a dark, star-flecked mirror of the glow (a guess; the brief has him take the player's shape).
 
 **Screenshots without a GPU:** `godot --path . --rendering-driver vulkan res://scenes/throne_room_test.tscn -- --shots=<folder>` saves seven views and quits.
