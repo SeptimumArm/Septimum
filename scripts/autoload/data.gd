@@ -7,6 +7,7 @@ var weapons: Dictionary = {}
 var artis: Dictionary = {}
 var races: Dictionary = {}
 var monsters: Dictionary = {}
+var creation: Dictionary = {}
 
 func _ready() -> void:
 	balance = load_json("res://data/balance.json")
@@ -15,6 +16,7 @@ func _ready() -> void:
 	artis = load_json("res://data/artis.json")
 	races = load_json("res://data/races.json")
 	monsters = load_json("res://data/monsters.json")
+	creation = load_json("res://data/character_creation.json")
 
 func load_json(path: String) -> Dictionary:
 	var f := FileAccess.open(path, FileAccess.READ)

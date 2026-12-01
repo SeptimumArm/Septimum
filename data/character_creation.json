@@ -1,0 +1,43 @@
+{
+  "_note": "Character creation screen. Options are found by scanning sprite_folder for files named race_layer_NN_animation_facing.png (Art Brief C3). Drop a new file in that folder and it shows up; add a label below if you want a nicer name. Colors hue-shift the saturated pixels of the sprite (placeholder until the grayscale palette swap).",
+  "sprite_folder": "res://art/characters",
+  "preview_animation": "idle",
+  "facing_order": ["front_right", "front_left", "south", "west", "north", "east", "back_left", "back_right"],
+  "layers": ["body", "face", "hair", "outfit", "accessory"],
+  "layer_names": {"body": "Body", "face": "Face", "hair": "Head feature", "outfit": "Outfit", "accessory": "Accessory"},
+  "preview_box": 400,
+  "preview_scale": 3,
+  "color_min_saturation": 0.25,
+  "name_max_length": 16,
+  "save_path": "user://character.json",
+  "element_colors": {
+    "Fire": "#f53f2d",
+    "Water": "#2d6fcd",
+    "Air": "#00b773",
+    "Earth": "#996439"
+  },
+  "races": [
+    {"id": "human",   "name": "Human",   "element": "Fire",  "size": "Standard",      "look": "Ordinary people of every shade; the all-rounders."},
+    {"id": "elf",     "name": "Elf",     "element": "Air",   "size": "Standard",      "look": "Tall and light; archers and casters."},
+    {"id": "dwarf",   "name": "Dwarf",   "element": "Earth", "size": "Standard (short)", "look": "Short and stocky, built for heavy armor and mines."},
+    {"id": "orc",     "name": "Orc",     "element": "Fire",  "size": "Standard",      "look": "Big and strong; honorable raiders and mercenaries."},
+    {"id": "undine",  "name": "Undine",  "element": "Water", "size": "Standard",      "look": "An underwater people, rulers of Vadum."},
+    {"id": "omoj",    "name": "Omoj",    "element": "Earth", "size": "Large (2 x 2)", "look": "Living stone giants; fists as weapons; no armor."},
+    {"id": "ventus",  "name": "Ventus",  "element": "Air",   "size": "Standard",      "look": "Bird humanoids: feathered on top, arms that are wings; they glide."},
+    {"id": "agni",    "name": "Agni",    "element": "Fire",  "size": "Standard",      "look": "Humanoid fire elementals: bodies of living flame."},
+    {"id": "kaze",    "name": "Kaze",    "element": "Air",   "size": "Standard",      "look": "Humanoid air elementals: bodies of moving wind.",
+     "colors": [{"name": "Emerald", "hue": 0.0}, {"name": "Sapphire", "hue": 0.17}]},
+    {"id": "quercus", "name": "Quercus", "element": "Earth", "size": "Large (2 x 2)", "look": "Tree-folk, slow and ancient."},
+    {"id": "nymphey", "name": "Nymphey", "element": "Water", "size": "Standard",      "look": "Humanoid water elementals: bodies of living water."},
+    {"id": "bufos",   "name": "Bufos",   "element": "Water", "size": "Standard (bulky)", "look": "Frog humanoids; boatwrights and fishers."}
+  ],
+  "labels": {
+    "human_body_01": "Anchor build",
+    "omoj_body_01": "Broad rock giant",
+    "agni_body_01": "Obsidian and magma",
+    "ventus_body_01": "Clean bow",
+    "ventus_body_02": "Dusty blue cloak",
+    "kaze_body_01": "Wind figure",
+    "quercus_body_01": "Hunched bark giant"
+  }
+}

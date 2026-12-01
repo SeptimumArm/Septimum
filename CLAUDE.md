@@ -21,6 +21,8 @@ Steam RPG by Armando. Design docs live in the claude.ai project "Septimum: The P
 | `scripts/battle/unit.gd` | One combatant (billboard card + label) |
 | `scripts/battle/camera_rig.gd` | 90° turns, top-down, zoom |
 | `scripts/battle/battle.gd` | Turn flow, movement search, attacks, Artis, AI, UI, autotest |
+| `scripts/ui/creation_catalog.gd` | Finds character creation options from sprite file names |
+| `scripts/ui/character_creation.gd` | Character creation screen (`scenes/character_creation.tscn`) |
 
 ## Slice rules (confirmed with Armando, 29 November 2026)
 

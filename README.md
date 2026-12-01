@@ -8,6 +8,12 @@ Milestone 1: **combat core.** One fight on Hearthfield's barley field: Human, Om
 2. Open Godot → **Import** → pick `project.godot` in this folder → **Import & Edit**.
 3. Press **F5** (or the ▶ button) to play.
 
+## Character creation
+
+Open `scenes/character_creation.tscn` and press **F6** (run current scene). Pick a race, step through bodies and colors with the arrows, turn the sprite with the arrows under it (or Q / E), type a name and press **Create character**. The choice is saved to `user://character.json`.
+
+To add an option, drop a sprite in `art/characters/` named `race_layer_NN_idle_facing.png` (for example `omoj_body_02_idle_front_right.png`). It shows up next run. Other layers (`face`, `hair`, `outfit`, `accessory`) work the same way and are drawn on top of the body. Nicer names, colors and race text live in `data/character_creation.json`.
+
 ## Controls
 
 | Input | What it does |
@@ -44,6 +50,6 @@ To test the solo tutorial, set `"party": ["human"]` (or one race) in `maps/heart
 godot --headless --path . -- --autotest
 ```
 
-Runs 27 rule checks (distance, hit, damage, HP, movement, matchups, height) and auto-plays the fight with AI on both sides. Prints `AUTOTEST OK` and exits 0 when everything passes.
+Runs the rule checks (plus character creation) (distance, hit, damage, HP, movement, matchups, height) and auto-plays the fight with AI on both sides. Prints `AUTOTEST OK` and exits 0 when everything passes.
 
 `godot --path . -- --screenshot shot.png` saves one frame and quits.

@@ -6,6 +6,8 @@ const Rules := preload("res://scripts/battle/rules.gd")
 const BattleMapScript := preload("res://scripts/battle/battle_map.gd")
 const UnitScript := preload("res://scripts/battle/unit.gd")
 const CameraRigScript := preload("res://scripts/battle/camera_rig.gd")
+const CreationCatalog := preload("res://scripts/ui/creation_catalog.gd")
+const CreationScreen := preload("res://scripts/ui/character_creation.gd")
 
 const COL_MOVE := Color(0.2, 0.5, 1.0, 0.6)
 const COL_ATTACK := Color(1.0, 0.25, 0.2, 0.5)
@@ -860,6 +862,9 @@ func _run_autotest() -> void:
 	ok = _check("Longsword unusable in deep water", weapon_usable(units[0], pond, "longsword"), false) and ok
 	ok = _check("Short sword usable in deep water", weapon_usable(units[3], pond, "short_sword"), true) and ok
 
+	print("== Character creation ==")
+	ok = _check_creation() and ok
+
 	print("== Auto battle (both sides AI) ==")
 	var turns := 0
 	while not over and turns < 400:
@@ -877,3 +882,37 @@ func _run_autotest() -> void:
 	ok = _check("battle ended", over, true) and ok
 	print("AUTOTEST " + ("OK" if ok else "FAILED"))
 	get_tree().quit(0 if ok else 1)
+
+func _check_creation() -> bool:
+	var ok := true
+	var p: Dictionary = CreationCatalog.parse_name("ventus_body_02_idle_front_right.png")
+	ok = _check("Sprite name parses option", String(p.get("option", "")), "02") and ok
+	ok = _check("Sprite name parses facing", String(p.get("facing", "")), "front_right") and ok
+	ok = _check("Exported .import name parses", CreationCatalog.parse_name("omoj_body_01_idle_south.png.import").is_empty(), false) and ok
+	ok = _check("Old-style name is ignored", CreationCatalog.parse_name("human_idle_south.png").is_empty(), true) and ok
+	ok = _check("12 races to pick from", Data.creation.get("races", []).size(), 12) and ok
+	var cat = CreationCatalog.new(Data.creation)
+	ok = _check("Quercus body 01 found", cat.option_ids("quercus", "body"), ["01"]) and ok
+	ok = _check("Ventus has 2 bodies", cat.option_ids("ventus", "body").size(), 2) and ok
+	ok = _check("Human turns 4 ways", cat.facings("human").size(), 4) and ok
+	ok = _check("Front-right-only sprite also mirrors", cat.facings("kaze").size(), 2) and ok
+	ok = _check("Elf has no art yet", cat.has_art("elf"), false) and ok
+	var cc = CreationScreen.new()
+	add_child(cc)
+	for r in Data.creation.races:
+		cc.select_race(String(r.id))
+		cc.turn(1)
+		cc.step_option("body", 1)
+	cc.select_race("ventus")
+	cc.step_option("body", 1)
+	ok = _check("Screen steps to Ventus body 02", String(cc.choice.get("body", "")), "02") and ok
+	cc.select_race("kaze")
+	cc.step_color(1)
+	ok = _check("Kaze Sapphire hue", is_equal_approx(cc.current_hue(), 0.17), true) and ok
+	ok = _check("No name, no save", cc.confirm(), false) and ok
+	cc.name_edit.text = "Test"
+	ok = _check("Named character saves", cc.confirm(), true) and ok
+	cc.select_race("elf")
+	ok = _check("Race without art can't be saved", cc.confirm(), false) and ok
+	cc.queue_free()
+	return ok
