@@ -1,0 +1,15 @@
+{
+  "_note": "How battle units look. Sprites are found in sprite_folder by the Art Brief C3 name rule (race_body_NN_idle_facing.png); a unit with no sprite keeps its colored card. The camera always looks at the field diagonally, so a unit is seen from front-right, front-left, back-right or back-left. 'views' lists which sprite facings to try for each, in order; if none exists, the opposite side is used mirrored (a lone front_right sprite also serves front_left).",
+  "sprite_folder": "res://art/characters",
+  "animation": "idle",
+  "body_option": "01",
+  "pixels_per_block": 48,
+  "views": {
+    "front_right": ["front_right", "east", "south"],
+    "front_left":  ["front_left", "west", "south"],
+    "back_right":  ["back_right", "north"],
+    "back_left":   ["back_left", "north"]
+  },
+  "hover_range_color": "#ffffff40",
+  "hover_cell_color": "#fff27a99"
+}

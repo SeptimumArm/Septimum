@@ -1,7 +1,9 @@
 extends Node3D
-## One combatant. Placeholder look: a billboard colored card + name/HP label.
+## One combatant: a billboard sprite (or a colored card when the race has no art yet)
+## plus a name/HP label. Faces one of 4 grid directions.
 
 const Rules := preload("res://scripts/battle/rules.gd")
+const Catalog := preload("res://scripts/ui/creation_catalog.gd")
 
 var id := ""
 var display_name := ""
@@ -25,8 +27,13 @@ var swift_left := 1
 var potions := 0
 var moved := false
 var acted := false
+var facing := Vector2i(0, 1)     # grid direction: (1,0) (-1,0) (0,1) (0,-1)
+var view := ""                  # front_right, front_left, back_right, back_left
+var art: Dictionary = {}         # sprite facing -> path; empty = placeholder card
+var shown := {}                  # {path, mirror} of the sprite on screen now
 
 var _card: MeshInstance3D
+var _sprite: Sprite3D
 var _label: Label3D
 
 func setup_from_race(race_id: String, r: Dictionary) -> void:
@@ -70,6 +77,48 @@ func _race_color(r: String) -> Color:
 		"ventus": return Color(0.6, 0.85, 1.0)
 	return Color.WHITE
 
+## Use sprites instead of the card. `by_facing` is {facing: res:// path}.
+func set_art(by_facing: Dictionary) -> void:
+	art = by_facing
+	if art.is_empty():
+		return
+	if _card:
+		_card.visible = false
+	if _sprite == null:
+		_sprite = Sprite3D.new()
+		_sprite.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		_sprite.shaded = false
+		_sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+		_sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		_sprite.pixel_size = 1.0 / float(Data.view.get("pixels_per_block", 64))
+		add_child(_sprite)
+	view = ""
+
+## Show the unit as seen from the camera (view from Rules.view_name).
+func show_view(v: String) -> void:
+	if _sprite == null or v == view:
+		view = v
+		return
+	view = v
+	var sp := Rules.sprite_for_view(art, v)
+	if sp.is_empty():
+		return
+	var tex: Texture2D = Catalog.load_texture(String(sp.path))
+	if tex == null:
+		return
+	shown = sp
+	_sprite.texture = tex
+	_sprite.flip_h = bool(sp.mirror)
+	var h := tex.get_height() * _sprite.pixel_size
+	_sprite.position.y = h * 0.5
+	_label.position.y = h + 0.15
+
+## "file.png" or "file.png mirrored" for the sprite on screen ("" for a card). For the autotest.
+func shown_sprite() -> String:
+	if shown.is_empty():
+		return ""
+	return String(shown.path).get_file() + (" mirrored" if shown.mirror else "")
+
 func _build_visual(col: Color) -> void:
 	var s := 0.7 * footprint if footprint > 1 else (0.5 if size == "small" else 0.7)
 	_card = MeshInstance3D.new()
@@ -101,6 +150,8 @@ func refresh_label() -> void:
 func set_selected(on: bool) -> void:
 	if _card:
 		_card.scale = Vector3.ONE * (1.15 if on else 1.0)
+	if _sprite:
+		_sprite.modulate = Color(1.25, 1.2, 1.0) if on else Color.WHITE
 
 func cells_at(anchor: Vector2i) -> Array:
 	var out: Array = []

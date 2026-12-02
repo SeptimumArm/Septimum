@@ -8,7 +8,8 @@ Steam RPG by Armando. Design docs live in the claude.ai project "Septimum: The P
 - The UI says **"Damage"**, never "DU". 1 DU = 10 Damage (Ember shows as 100 Fire damage).
 - Don't add anything that can't be coded simply. Placeholder art until combat is fun.
 - After every change run `godot --headless --path . -- --autotest` and keep it at `AUTOTEST OK`. Add a check for each new rule.
-- Headless runs print lots of `Parameter "m" is null` from the dummy renderer; that's harmless noise.
+- Headless runs print lots of `Parameter "m" is null` from the dummy renderer; that's harmless noise. On a fresh clone run `godot --headless --path . --import` once first, or textures fall back to loading the PNGs directly with import errors in the log.
+- Screenshots: `-- --screenshot out.png [--mode artis:tsuchi] [--hover x,y]` (needs a real renderer).
 - GDScript: no `class_name`; scripts are loaded with `preload` so headless runs need no editor import.
 
 ## Layout
@@ -18,7 +19,7 @@ Steam RPG by Armando. Design docs live in the claude.ai project "Septimum: The P
 | `scripts/autoload/data.gd` | Loads every JSON file |
 | `scripts/battle/rules.gd` | Distance, hit, crit, damage, Defense, matchups, height rules, movement, step height |
 | `scripts/battle/battle_map.gd` | Block columns from a map JSON, water, highlights |
-| `scripts/battle/unit.gd` | One combatant (billboard card + label) |
+| `scripts/battle/unit.gd` | One combatant (billboard sprite, or a card when no art; label; facing) |
 | `scripts/battle/camera_rig.gd` | 90° turns, top-down, zoom |
 | `scripts/battle/battle.gd` | Turn flow, movement search, attacks, Artis, AI, UI, autotest |
 | `scripts/ui/creation_catalog.gd` | Finds character creation options from sprite file names |
@@ -36,13 +37,14 @@ Steam RPG by Armando. Design docs live in the claude.ai project "Septimum: The P
 - Done: swift actions (1 + 1 per 100 Agility): swap weapon, drink a Potion (+25 HP). One weapon equipped at a time.
 - Done: line of sight. Terrain higher than the line between two units' eyes blocks ranged weapons and targeted Artis; adjacent units always see each other; units don't block.
 - Done: deep water allows only light weapons (weapon `size` in data). Shields aren't in the slice yet.
+- Done: facing. Units face one of 4 grid directions (toward where they moved, or their target; at the start, the nearest foe). Sprites come from `art/characters` by the C3 name rule; `data/battle_view.json` says which sprite facing shows from each camera angle (the camera is diagonal, so Human shows east/west profiles from the front and north from behind; front_right-only races mirror). Facing is visual only: no back or side attack bonus in the slice.
+- Done: hover preview. Hovering a target shows hit chance, Damage, crit chance and HP after a hit; hovering a move block shows the cost and who the equipped weapon reaches from there; hovering any unit shows its movement range.
 
 ## Next (milestone 1 polish, then milestone 2)
 
-1. Facing (4 directions for sprites).
-2. Hover preview of hit chance and Damage on the target block.
-3. Ventus gliding (milestone 3), small creatures sharing a block (later).
-4. Milestone 2: the Vetus exploration map (Hearthfield → road → Aurelia → Gallowcross → Redcaps' tower).
+1. Mossling and Mossling Sprout sprites (still cards).
+2. Ventus gliding (milestone 3), small creatures sharing a block (later).
+3. Milestone 2: the Vetus exploration map (Hearthfield → road → Aurelia → Gallowcross → Redcaps' tower).
 
 ## Art pipeline (PixelLab through MCP)
 

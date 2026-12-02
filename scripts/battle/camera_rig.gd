@@ -33,10 +33,14 @@ func toggle_top() -> void:
 	top_down = not top_down
 	_apply(true)
 
+## The yaw the rig is turning to (radians). Units pick their sprite from it.
+func yaw() -> float:
+	return deg_to_rad(45.0 + 90.0 * yaw_index)
+
 func _apply(animate: bool) -> void:
-	var yaw := deg_to_rad(45.0 + 90.0 * yaw_index)
+	var y := yaw()
 	var pitch := deg_to_rad(-88.0 if top_down else -50.0)
-	var target_rot := Vector3(pitch, yaw, 0)
+	var target_rot := Vector3(pitch, y, 0)
 	if animate and is_inside_tree():
 		var tw := create_tween()
 		# take the short way round

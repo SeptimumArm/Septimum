@@ -120,3 +120,45 @@ static func apply_target(raw: float, dmg_type: String, target: Dictionary) -> Di
 	if amount > 0.0 and dmg_type in PHYSICAL:
 		amount *= defense_factor(float(target.get("defense", 0)))
 	return {"amount": int(round(amount)), "relation": m.relation}
+
+# ---------- facing ----------
+
+## Which of the 4 grid directions points from `from` to `to` (cell centers).
+## On an exact diagonal, keep `current` if it is one of the two, else take the x axis.
+static func face_toward(from: Vector2, to: Vector2, current: Vector2i) -> Vector2i:
+	var d := to - from
+	if d.length() < 0.01:
+		return current
+	var fx := Vector2i(int(sign(d.x)), 0)
+	var fy := Vector2i(0, int(sign(d.y)))
+	if is_equal_approx(abs(d.x), abs(d.y)):
+		return current if current == fy else fx
+	return fx if abs(d.x) > abs(d.y) else fy
+
+## How a unit facing grid direction `facing` looks from a camera turned `yaw` radians
+## (Godot rotation.y of the camera rig): front_right, front_left, back_right or back_left.
+static func view_name(facing: Vector2i, yaw: float) -> String:
+	var f := Vector2(facing)
+	var to_cam := Vector2(sin(yaw), cos(yaw))
+	var cam_right := Vector2(cos(yaw), -sin(yaw))
+	var side := "right" if f.dot(cam_right) > 0.0 else "left"
+	return ("front_" if f.dot(to_cam) > 0.0 else "back_") + side
+
+## Pick the sprite for `view` from {facing: path}: {path, mirror}, or {} if none.
+## Follows Data.view.views; falls back to the other side mirrored.
+static func sprite_for_view(by_facing: Dictionary, view: String) -> Dictionary:
+	if by_facing.is_empty():
+		return {}
+	var views: Dictionary = Data.view.get("views", {})
+	var other := view.replace("right", "left") if view.ends_with("right") else view.replace("left", "right")
+	for f in views.get(view, [view]):
+		if by_facing.has(f):
+			return {"path": by_facing[f], "mirror": false}
+	for f in views.get(other, [other]):
+		if by_facing.has(f):
+			return {"path": by_facing[f], "mirror": true}
+	# Front and back both missing on this side: show the front, mirrored to the right side.
+	var front := "front_" + ("right" if view.ends_with("right") else "left")
+	if view.begins_with("back"):
+		return sprite_for_view(by_facing, front)
+	return {"path": by_facing.values()[0], "mirror": false}

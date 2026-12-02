@@ -9,6 +9,7 @@ var size := Vector2i(16, 16)
 var grid: Dictionary = {}
 var map_data: Dictionary = {}
 var _highlights: Array = []
+var _hover: Array = []          # hover preview layer, drawn just above the highlights
 var _mats: Dictionary = {}
 
 func load_map(path: String) -> void:
@@ -108,6 +109,18 @@ func clear_highlights() -> void:
 	_highlights.clear()
 
 func highlight(cells: Array, col: Color) -> void:
+	_add_marks(cells, col, _highlights, 0.03)
+
+func clear_hover() -> void:
+	for n in _hover:
+		if is_instance_valid(n):
+			n.queue_free()
+	_hover.clear()
+
+func hover(cells: Array, col: Color) -> void:
+	_add_marks(cells, col, _hover, 0.05)
+
+func _add_marks(cells: Array, col: Color, into: Array, lift: float) -> void:
 	var key := "hl_%s" % col.to_html()
 	for c in cells:
 		var q := MeshInstance3D.new()
@@ -115,6 +128,12 @@ func highlight(cells: Array, col: Color) -> void:
 		pm.size = Vector2(BLOCK * 0.9, BLOCK * 0.9)
 		q.mesh = pm
 		q.material_override = _mat(key, col)
-		q.position = cell_center(c) + Vector3(0, 0.03, 0)
+		# Sit on the water surface, not under it (water is 70% of the dip, see _build_meshes).
+		var wet := 0.0
+		if terrain(c) == "s":
+			wet = LAYER * 0.4 * 0.7
+		elif terrain(c) == "d":
+			wet = LAYER * 0.8 * 0.7
+		q.position = cell_center(c) + Vector3(0, lift + wet, 0)
 		add_child(q)
-		_highlights.append(q)
+		into.append(q)

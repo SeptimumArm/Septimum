@@ -92,7 +92,9 @@ func sprite_path(race: String, layer: String, option: String, facing: Dictionary
 
 static func load_texture(path: String) -> Texture2D:
 	if ResourceLoader.exists(path):
-		return load(path)
+		var t: Texture2D = load(path)
+		if t != null:
+			return t
 	# Not imported yet (new file, headless run): read the PNG directly.
 	var img := Image.load_from_file(ProjectSettings.globalize_path(path))
 	if img == null or img.is_empty():

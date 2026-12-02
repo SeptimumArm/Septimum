@@ -29,6 +29,8 @@ var over := false
 var party_essence := 0
 var auto := false
 var rng := RandomNumberGenerator.new()
+var _view_yaw := -1            # camera yaw index the unit sprites were last drawn for
+var _hover_cell = null         # Vector2i under the mouse, or null
 
 # UI
 var ui_turn: Label
@@ -36,6 +38,8 @@ var ui_info: Label
 var ui_buttons: HBoxContainer
 var ui_log: RichTextLabel
 var ui_banner: Label
+var ui_tip: PanelContainer
+var ui_tip_label: Label
 
 func _ready() -> void:
 	auto = "--autotest" in OS.get_cmdline_user_args()
@@ -55,8 +59,20 @@ func _ready() -> void:
 		_screenshot(args[args.find("--screenshot") + 1] if args.size() > args.find("--screenshot") + 1 else "user://shot.png")
 
 ## Dev helper: `-- --screenshot path.png` saves one frame and quits.
+## Add `--mode artis:tsuchi` (or weapon:id, move) and `--hover x,y` to capture a hover preview.
 func _screenshot(path: String) -> void:
-	for _i in 40:
+	var args := OS.get_cmdline_user_args()
+	for _i in 10:
+		await get_tree().process_frame
+	if "--mode" in args:
+		var m: PackedStringArray = args[args.find("--mode") + 1].split(":")
+		_enter_mode(m[0], m[1] if m.size() > 1 else "")
+	if "--hover" in args:
+		var xy: PackedStringArray = args[args.find("--hover") + 1].split(",")
+		var c := Vector2i(int(xy[0]), int(xy[1]))
+		_on_hover(c)
+		ui_tip.position = rig.camera.unproject_position(map.cell_center(c)) + Vector2(18, 18)
+	for _i in 30:
 		await get_tree().process_frame
 	get_viewport().get_texture().get_image().save_png(path)
 	print("saved " + path)
@@ -108,6 +124,46 @@ func _build_world() -> void:
 		u.refresh_label()
 		_place(u, Vector2i(int(en.at[0]), int(en.at[1])))
 		units.append(u)
+	_load_art()
+	for u in units:
+		var foe = _nearest_foe(u)
+		if foe != null:
+			face(u, _center(foe, foe.cell))
+
+## Swap the placeholder cards for sprites wherever art/characters has a body for the unit.
+func _load_art() -> void:
+	var cat = CreationCatalog.new({"sprite_folder": Data.view.get("sprite_folder", "res://art/characters"),
+		"preview_animation": Data.view.get("animation", "idle"), "layers": ["body"]})
+	for u in units:
+		var bodies: Dictionary = cat.options.get(u.id, {}).get("body", {})
+		if bodies.is_empty():
+			continue
+		var opt := String(Data.view.get("body_option", "01"))
+		if not bodies.has(opt):
+			opt = cat.option_ids(u.id, "body")[0]
+		u.set_art(bodies[opt])
+
+func _nearest_foe(u):
+	var best = null
+	var bd := 9999
+	for t in units:
+		if t.alive() and t.team != u.team:
+			var d := unit_distance(u, u.cell, t)
+			if d < bd:
+				bd = d
+				best = t
+	return best
+
+## Turn `u` toward a point on the grid (cell centers are at +0.5) and redraw its sprite.
+func face(u, toward: Vector2) -> void:
+	u.facing = Rules.face_toward(_center(u, u.cell), toward, u.facing)
+	u.show_view(Rules.view_name(u.facing, rig.yaw()))
+
+func _process(_delta: float) -> void:
+	if rig and rig.yaw_index != _view_yaw:
+		_view_yaw = rig.yaw_index
+		for u in units:
+			u.show_view(Rules.view_name(u.facing, rig.yaw()))
 
 func _place(u, anchor: Vector2i) -> void:
 	u.cell = anchor
@@ -291,7 +347,10 @@ func artis_targets(u, aid: String) -> Array:
 # =====================================================================
 
 func do_move(u, dest: Vector2i) -> void:
+	var from := _center(u, u.cell)
 	u.cell = dest
+	u.facing = Rules.face_toward(from, _center(u, dest), u.facing)
+	u.show_view(Rules.view_name(u.facing, rig.yaw()))
 	u.moved = true
 	var p := _anchor_pos(u, dest)
 	if auto:
@@ -323,6 +382,7 @@ func do_potion(u) -> void:
 func do_weapon(u, wid: String, t) -> void:
 	var w: Dictionary = Data.weapons[wid]
 	u.acted = true
+	face(u, _center(t, t.cell))
 	var chance := Rules.hit_chance(float(u.stats.get("accuracy", 0)), float(t.stats.get("evasion", 0)))
 	if rng.randi_range(1, 100) > chance:
 		_log("%s swings at %s with %s, and misses. (%d%% to hit)" % [u.display_name, t.display_name, w.name, chance])
@@ -339,6 +399,8 @@ func do_artis(u, aid: String, t) -> void:
 	var a: Dictionary = Data.artis[aid]
 	u.acted = true
 	u.artis_uses[aid] = int(u.artis_uses[aid]) - 1
+	if t != u:
+		face(u, _center(t, t.cell))
 	if a.effect == "heal":
 		var amount := int(round(t.max_hp * float(a.heal_pct) / 100.0))
 		t.hp = min(t.max_hp, t.hp + amount)
@@ -480,6 +542,7 @@ func _run_turn(u) -> void:
 func _finish_turn() -> void:
 	map.clear_highlights()
 	mode = "idle"
+	_refresh_hover()
 	if _check_over():
 		return
 	_run_turn(_advance())
@@ -585,6 +648,7 @@ func _enter_mode(m: String, arg: String) -> void:
 			target_cache = artis_targets(u, arg)
 			_highlight_units(target_cache, COL_HEAL if Data.artis[arg].effect == "heal" else COL_ATTACK)
 	_refresh_ui()
+	_refresh_hover()
 
 func _highlight_units(list: Array, col: Color) -> void:
 	var cells := []
@@ -593,6 +657,15 @@ func _highlight_units(list: Array, col: Color) -> void:
 	map.highlight(cells, col)
 
 func _unhandled_input(e: InputEvent) -> void:
+	if e is InputEventMouseMotion and not auto:
+		var c = _pick_cell(e.position)
+		if c != _hover_cell:
+			_on_hover(c)
+		if ui_tip:
+			var vp := get_viewport().get_visible_rect().size
+			var at: Vector2 = e.position + Vector2(18, 18)
+			ui_tip.position = Vector2(min(at.x, vp.x - ui_tip.size.x - 4), min(at.y, vp.y - ui_tip.size.y - 4))
+		return
 	if over or current == null or current.team != "player":
 		return
 	if e is InputEventMouseButton and e.pressed:
@@ -691,7 +764,7 @@ func _build_ui() -> void:
 	logp.add_child(ui_log)
 
 	var help := Label.new()
-	help.text = "Q / E turn view   T top-down   Wheel zoom   Right-click cancel   Space end turn"
+	help.text = "Hover to preview   Q / E turn view   T top-down   Wheel zoom   Right-click cancel   Space end turn"
 	help.position = Vector2(12, 690)
 	help.modulate = Color(1, 1, 1, 0.75)
 	root.add_child(help)
@@ -703,6 +776,14 @@ func _build_ui() -> void:
 	ui_banner.size = Vector2(600, 200)
 	ui_banner.visible = false
 	root.add_child(ui_banner)
+
+	ui_tip = PanelContainer.new()
+	ui_tip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ui_tip.visible = false
+	root.add_child(ui_tip)
+	ui_tip_label = Label.new()
+	ui_tip_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ui_tip.add_child(ui_tip_label)
 
 func _refresh_ui() -> void:
 	if auto or ui_turn == null:
@@ -769,17 +850,118 @@ func _show_unit(u) -> void:
 	ui_info.text = "\n".join(lines)
 
 func _preview(u, t) -> String:
-	if mode == "weapon":
-		var w: Dictionary = Data.weapons[mode_arg]
-		var raw := Rules.weapon_damage(float(w.du), int(u.stats.body))
-		var res := Rules.apply_target(raw, String(w.type), t.target_info())
-		var hit := Rules.hit_chance(float(u.stats.get("accuracy", 0)), float(t.stats.get("evasion", 0)))
-		return "%s: %d%% to hit, %d Damage" % [t.display_name, hit, int(res.amount)]
-	var a: Dictionary = Data.artis[mode_arg]
+	var p := preview_numbers(u, t, mode, mode_arg)
+	if p.heal:
+		return "%s: +%d HP" % [t.display_name, -int(p.amount)]
+	return "%s: %d%% to hit, %s" % [t.display_name, int(p.hit), _amount_text(p)]
+
+## What an attack would do, without rolling: {hit, amount (negative = heals), dtype,
+## relation, crit, heal}. Uses the same formulas as do_weapon / do_artis.
+func preview_numbers(u, t, kind: String, arg: String) -> Dictionary:
+	if kind == "weapon":
+		var w: Dictionary = Data.weapons[arg]
+		var res := Rules.apply_target(Rules.weapon_damage(float(w.du), int(u.stats.body)), String(w.type), t.target_info())
+		return {"hit": Rules.hit_chance(float(u.stats.get("accuracy", 0)), float(t.stats.get("evasion", 0))),
+			"amount": int(res.amount), "dtype": String(w.type), "relation": String(res.relation),
+			"crit": Rules.crit_chance(float(w.crit_pct), int(u.stats.agility)), "heal": false}
+	var a: Dictionary = Data.artis[arg]
 	if a.effect == "heal":
-		return "%s: +%d HP" % [t.display_name, int(round(t.max_hp * float(a.heal_pct) / 100.0))]
-	var res2 := Rules.apply_target(Rules.artis_damage(float(a.du), int(u.stats.soul)), String(a.element), t.target_info())
-	return "%s: %d %s Damage" % [t.display_name, int(res2.amount), a.element]
+		return {"hit": 100, "amount": -int(round(t.max_hp * float(a.heal_pct) / 100.0)), "dtype": "",
+			"relation": "", "crit": 0.0, "heal": true}
+	var raw := Rules.artis_damage(float(a.du), int(u.stats.soul))
+	if a.element == "Fire" and _in_water(u) == "s":
+		raw *= 1.0 - Data.b("shallow_fire_penalty")
+	var res2 := Rules.apply_target(raw, String(a.element), t.target_info())
+	var hit := 100 if String(a.get("area", "")) != "" else Rules.hit_chance(float(u.stats.get("accuracy", 0)), float(t.stats.get("evasion", 0)))
+	return {"hit": hit, "amount": int(res2.amount), "dtype": String(a.element), "relation": String(res2.relation),
+		"crit": 0.0, "heal": false}
+
+func _amount_text(p: Dictionary) -> String:
+	var amount := int(p.amount)
+	if amount < 0:
+		return "absorbed: heals %d" % -amount
+	var tag := ""
+	match String(p.relation):
+		"weak": tag = " (weak!)"
+		"resists": tag = " (resisted)"
+		"immune": tag = " (immune)"
+	return "%d %s Damage%s" % [amount, p.dtype, tag]
+
+# ---------- hover preview ----------
+
+## Text for the hover box over cell `c`, and the cells to mark. Pure read, no changes.
+## {text, cells: [[cells, color]]}
+func hover_info(c: Vector2i) -> Dictionary:
+	var marks := []
+	var lines := []
+	var t = unit_at(c)
+	var u = current
+	var my_turn: bool = u != null and u.team == "player" and not over and not auto
+	if (my_turn or auto) and (mode == "weapon" or mode == "artis") and t != null:
+		if t in target_cache:
+			var p := preview_numbers(u, t, mode, mode_arg)
+			lines.append("%s   HP %d / %d" % [t.display_name, t.hp, t.max_hp])
+			if p.heal:
+				lines.append("+%d HP  →  %d / %d" % [-int(p.amount), min(t.max_hp, t.hp - int(p.amount)), t.max_hp])
+			else:
+				lines.append("%d%% to hit · %s" % [int(p.hit), _amount_text(p)])
+				if float(p.crit) > 0.0:
+					lines.append("Critical %d%%" % int(round(float(p.crit))))
+				if int(p.amount) >= t.hp:
+					lines.append("Defeats it on a hit")
+				elif int(p.amount) > 0:
+					lines.append("HP after a hit: %d" % (t.hp - int(p.amount)))
+		else:
+			lines.append("%s: out of reach" % t.display_name)
+		return {"text": "\n".join(lines), "cells": marks}
+	if (my_turn or auto) and mode == "move" and reach_cache.has(c) and c != u.cell:
+		lines.append("Move here: %d of %d movement" % [int(reach_cache[c]), u.move])
+		if not u.acted and u.weapons.size() > 0:
+			var hits := weapon_targets(u, c, u.weapon_id())
+			if hits.is_empty():
+				lines.append("No one in reach of your %s from here" % Data.weapons[u.weapon_id()].name)
+			else:
+				var names := []
+				for h in hits:
+					names.append(h.display_name)
+					marks.append([h.cells(), COL_ATTACK])
+				lines.append("%s reaches: %s" % [Data.weapons[u.weapon_id()].name, ", ".join(names)])
+		return {"text": "\n".join(lines), "cells": marks}
+	if t != null:
+		lines.append("%s   HP %d / %d" % [t.display_name, t.hp, t.max_hp])
+		lines.append("Movement %d" % t.move)
+		if t != u:
+			marks.append([reachable(t).keys(), Color.html(String(Data.view.get("hover_range_color", "#ffffff40")))])
+		if my_turn and t.team != u.team and not u.acted and u.weapons.size() > 0:
+			var wid: String = u.weapon_id()
+			if can_weapon_hit(u, u.cell, wid, t):
+				var p2 := preview_numbers(u, t, "weapon", wid)
+				lines.append("%s: %d%% to hit · %s" % [Data.weapons[wid].name, int(p2.hit), _amount_text(p2)])
+		return {"text": "\n".join(lines), "cells": marks}
+	var names2 := {".": "Field", "s": "Shallow water", "d": "Deep water", "r": "Rock"}
+	lines.append("%s · Height %d" % [names2.get(map.terrain(c), "Field"), map.height(c)])
+	return {"text": "\n".join(lines), "cells": marks}
+
+func _on_hover(c) -> void:
+	_hover_cell = c
+	_refresh_hover()
+
+func _refresh_hover() -> void:
+	if map == null:
+		return
+	map.clear_hover()
+	if ui_tip == null:
+		return
+	if _hover_cell == null or over:
+		ui_tip.visible = false
+		return
+	var info := hover_info(_hover_cell)
+	for m in info.cells:
+		map.hover(m[0], m[1])
+	map.hover([_hover_cell], Color.html(String(Data.view.get("hover_cell_color", "#fff27a99"))))
+	ui_tip_label.text = info.text
+	ui_tip.visible = info.text != ""
+	ui_tip.reset_size()
 
 func _log(text: String) -> void:
 	if auto:
@@ -865,6 +1047,9 @@ func _run_autotest() -> void:
 	print("== Character creation ==")
 	ok = _check_creation() and ok
 
+	print("== Facing and hover preview ==")
+	ok = _check_facing() and ok
+
 	print("== Auto battle (both sides AI) ==")
 	var turns := 0
 	while not over and turns < 400:
@@ -915,4 +1100,54 @@ func _check_creation() -> bool:
 	cc.select_race("elf")
 	ok = _check("Race without art can't be saved", cc.confirm(), false) and ok
 	cc.queue_free()
+	return ok
+
+func _check_facing() -> bool:
+	var ok := true
+	ok = _check("Faces mostly-east target", Rules.face_toward(Vector2(0, 0), Vector2(3, 1), Vector2i(0, 1)), Vector2i(1, 0)) and ok
+	ok = _check("Faces mostly-north target", Rules.face_toward(Vector2(0, 0), Vector2(1, -3), Vector2i(1, 0)), Vector2i(0, -1)) and ok
+	ok = _check("Exact diagonal keeps facing", Rules.face_toward(Vector2(0, 0), Vector2(1, 1), Vector2i(0, 1)), Vector2i(0, 1)) and ok
+	ok = _check("Exact diagonal else takes x", Rules.face_toward(Vector2(0, 0), Vector2(1, 1), Vector2i(-1, 0)), Vector2i(1, 0)) and ok
+	var y0 := deg_to_rad(45.0)
+	ok = _check("+x seen front-right", Rules.view_name(Vector2i(1, 0), y0), "front_right") and ok
+	ok = _check("+y seen front-left", Rules.view_name(Vector2i(0, 1), y0), "front_left") and ok
+	ok = _check("-x seen back-left", Rules.view_name(Vector2i(-1, 0), y0), "back_left") and ok
+	ok = _check("-y seen back-right", Rules.view_name(Vector2i(0, -1), y0), "back_right") and ok
+	ok = _check("Turning the camera turns the view", Rules.view_name(Vector2i(1, 0), deg_to_rad(135.0)), "front_left") and ok
+	var human: Dictionary = units[0].art
+	var omoj: Dictionary = units[1].art
+	ok = _check("Human front-right uses east", String(Rules.sprite_for_view(human, "front_right").get("path", "")).get_file(), "human_body_01_idle_east.png") and ok
+	ok = _check("Human front-left uses west", String(Rules.sprite_for_view(human, "front_left").get("path", "")).get_file(), "human_body_01_idle_west.png") and ok
+	ok = _check("Human from behind uses north", String(Rules.sprite_for_view(human, "back_left").get("path", "")).get_file(), "human_body_01_idle_north.png") and ok
+	ok = _check("Omoj front-left mirrors front-right", Rules.sprite_for_view(omoj, "front_left").get("mirror", false), true) and ok
+	ok = _check("Omoj from behind still shows", String(Rules.sprite_for_view(omoj, "back_right").get("path", "")).get_file(), "omoj_body_01_idle_front_right.png") and ok
+	ok = _check("Sprout keeps its card (no art)", units[4].shown_sprite(), "") and ok
+	var h = units[0]
+	var keep: Vector2i = h.facing
+	face(h, _center(h, h.cell) + Vector2(-3, 0))
+	ok = _check("Human turns west", h.facing, Vector2i(-1, 0)) and ok
+	ok = _check("Human shows its back", h.shown_sprite(), "human_body_01_idle_north.png") and ok
+	face(h, _center(h, h.cell) + Vector2(3, 0))
+	ok = _check("Human turns east, shows profile", h.shown_sprite(), "human_body_01_idle_east.png") and ok
+	h.facing = keep
+	h.show_view(Rules.view_name(keep, rig.yaw()))
+	# Preview numbers match the attack formulas: Agni's Ember on a Sprout is 120 x 1.5 (Fire vs Bloom).
+	var agni = units[2]
+	var sprout = units[4]
+	var p := preview_numbers(agni, sprout, "artis", "ember")
+	ok = _check("Ember preview Damage", p.amount, 180) and ok
+	ok = _check("Ember preview is weak", p.relation, "weak") and ok
+	ok = _check("Ember preview hit chance", p.hit, Rules.hit_chance(float(agni.stats.accuracy), float(sprout.stats.evasion))) and ok
+	ok = _check("Empty block shows terrain", String(hover_info(Vector2i(0, 15)).text).contains("Height"), true) and ok
+	ok = _check("Hovering an enemy shows its range", hover_info(sprout.cell).cells.size() > 0, true) and ok
+	current = h
+	_enter_mode("move", "")
+	var spot = null
+	for c in reach_cache.keys():
+		if c != h.cell:
+			spot = c
+			break
+	ok = _check("Hovering a reachable block previews the move", String(hover_info(spot).text).begins_with("Move here"), true) and ok
+	_enter_mode("idle", "")
+	current = null
 	return ok
